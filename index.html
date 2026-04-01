@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KFTC 소비자 피해구제 유형 분석기 - 공정거래위원회</title>
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@400;600;800&display=swap" rel="stylesheet">
+    <!-- React & Libraries -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+
+    <style>
+        :root {
+            --primary: #0046a0; /* KFTC Deep Blue */
+            --primary-light: #e6f0ff;
+            --accent: #e67e22; /* Warning/Action Orange */
+            --bg: #f5f7fa;
+            --card-bg: #ffffff;
+            --text-main: #2c3e50;
+            --text-sub: #7f8c8d;
+            --white: #ffffff;
+            --danger: #e74c3c;
+            --warning: #f1c40f;
+            --success: #2ecc71;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Pretendard', -apple-system, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text-main);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        .app {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        /* Header */
+        .app-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 2rem;
+            border-bottom: 2px solid var(--primary-light);
+            margin-bottom: 2.5rem;
+        }
+
+        .logo-section {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: var(--primary);
+        }
+
+        .logo-section h1 {
+            font-size: 1.6rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+        }
+
+        .badge {
+            background: var(--primary);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        /* Dashboard Layout */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1.8fr 1fr;
+            gap: 2rem;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 2rem;
+            box-shadow: 0 10px 30px rgba(0, 70, 160, 0.05);
+            border: 1px solid rgba(0, 0, 0, 0.05);
+            margin-bottom: 1.5rem;
+        }
+
+        .card-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 1.5rem;
+            font-weight: 700;
+            font-size: 1.1rem;
+            color: var(--primary);
+        }
+
+        /* Input Area */
+        .input-box {
+            width: 100%;
+            height: 180px;
+            padding: 1.5rem;
+            border-radius: 12px;
+            border: 2px solid #edf2f7;
+            background: #fff;
+            resize: none;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            margin-bottom: 1.5rem;
+        }
+
+        .input-box:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(0, 70, 160, 0.1);
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: none;
+            font-size: 0.95rem;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #003a85;
+            transform: translateY(-2px);
+        }
+
+        .btn-primary:disabled {
+            background: #cbd5e0;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: #edf2f7;
+            color: var(--text-main);
+        }
+
+        .btn-accent {
+            background: var(--accent);
+            color: white;
+        }
+
+        /* Analysis Result Items */
+        .analysis-result-wrapper {
+            margin-top: 2rem;
+        }
+
+        .analysis-report-body {
+            background: #fff;
+            padding: 24px;
+            border-radius: 16px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .summary-box {
+            background: var(--primary-light);
+            padding: 1.5rem;
+            border-radius: 12px;
+            border-left: 5px solid var(--primary);
+            margin-bottom: 1.5rem;
+            color: #000;
+        }
+
+        .tag {
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .tag-high { background: #fee2e2; color: #b91c1c; }
+        .tag-medium { background: #fef3c7; color: #92400e; }
+        .tag-low { background: #dcfce7; color: #15803d; }
+
+        .result-grid-item {
+            background: #f8fafc;
+            padding: 1.2rem;
+            border-radius: 10px;
+            border: 1px solid #f1f5f9;
+        }
+
+        .label-sub {
+            font-size: 0.75rem;
+            color: var(--text-sub);
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .value-bold {
+            font-weight: 700;
+            font-size: 1rem;
+        }
+
+        /* History & Charts */
+        .donut-container {
+            width: 100%;
+            height: 250px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .history-list {
+            list-style: none;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .history-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem;
+            border-bottom: 1px solid #f1f5f9;
+            transition: background 0.2s ease;
+        }
+
+        .history-item:hover {
+            background: #f8fbff;
+        }
+
+        footer {
+            margin-top: 3rem;
+            padding: 2rem;
+            text-align: center;
+            color: var(--text-sub);
+            font-size: 0.85rem;
+            border-top: 1px solid var(--primary-light);
+        }
+
+        @media (max-width: 900px) {
+            .dashboard-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef, useMemo } = React;
+
+        function App() {
+            const [inputText, setInputText] = useState('');
+            const [analysisResults, setAnalysisResults] = useState(null);
+            const [history, setHistory] = useState([]);
+            const [isAnalyzing, setIsAnalyzing] = useState(false);
+            const canvasRef = useRef(null);
+            const resultRef = useRef(null);
+            const fileInputRef = useRef(null);
+
+            const API_KEY = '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';
+
+            // Chart Instance Management
+            const chartInstance = useRef(null);
+
+            useEffect(() => {
+                if (history.length === 0) return;
+                
+                const ctx = document.getElementById('statsChart');
+                if (!ctx) return;
+
+                if (chartInstance.current) {
+                    chartInstance.current.destroy();
+                }
+
+                const counts = history.reduce((acc, item) => {
+                    acc[item.damageType] = (acc[item.damageType] || 0) + 1;
+                    return acc;
+                }, {});
+
+                chartInstance.current = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: Object.keys(counts),
+                        datasets: [{
+                            data: Object.values(counts),
+                            backgroundColor: ['#0046a0', '#e67e22', '#2ecc71', '#f1c40f', '#9b59b6', '#3498db'],
+                            borderWidth: 2,
+                            borderColor: '#ffffff'
+                        }]
+                    },
+                    options: {
+                        cutout: '70%',
+                        plugins: {
+                            legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } }
+                        }
+                    }
+                });
+            }, [history]);
+
+            const analyzeSituation = async (text) => {
+                if (!text.trim()) return null;
+                
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 25000);
+
+                try {
+                    const response = await fetch('https://api.anthropic.com/v1/messages', {
+                        method: 'POST',
+                        headers: {
+                            'x-api-key': API_KEY.trim(),
+                            'anthropic-version': '2023-06-01',
+                            'content-type': 'application/json',
+                            'anthropic-dangerous-direct-browser-access': 'true'
+                        },
+                        signal: controller.signal,
+                        body: JSON.stringify({
+                            model: 'claude-3-haiku-20240307',
+                            max_tokens: 1024,
+                            messages: [{
+                                role: 'user',
+                                content: `피해 상황: "${text}"\nJSON 형식으로만 한국어로 답변하세요:\n{\n  "damageType": "...",\n  "category": "...",\n  "risk": "Low/Medium/High",\n  "legalBasis": "...",\n  "summary": "..."\n}`
+                            }]
+                        })
+                    });
+
+                    clearTimeout(timeoutId);
+
+                    if (!response.ok) {
+                        const err = await response.text();
+                        throw new Error(`API 인증 실패: ${response.status}`);
+                    }
+
+                    const data = await response.json();
+                    const content = data.content[0].text;
+                    const jsonMatch = content.match(/\{[\s\S]*\}/);
+                    if (!jsonMatch) throw new Error("분석 불가 형식");
+                    
+                    const result = JSON.parse(jsonMatch[0]);
+                    return {
+                        id: Date.now(),
+                        timestamp: new Date().toLocaleTimeString(),
+                        text,
+                        ...result
+                    };
+                } catch (error) {
+                    alert('분석 오류: ' + (error.name === 'AbortError' ? '시간 초과' : error.message));
+                    return null;
+                }
+            };
+
+            const handleTextAnalysis = async () => {
+                if (!inputText.trim()) {
+                    alert('내용을 입력하세요.');
+                    return;
+                }
+                setIsAnalyzing(true);
+                try {
+                    const result = await analyzeSituation(inputText);
+                    if (result) {
+                        setAnalysisResults(result);
+                        setHistory(prev => [result, ...prev].slice(0, 10));
+                    }
+                } finally {
+                    setIsAnalyzing(false);
+                }
+            };
+
+            const handleFileUpload = (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                Papa.parse(file, {
+                    complete: (results) => {
+                        const text = results.data[1]?.[0];
+                        if (text) {
+                            setInputText(text);
+                            alert('파일 내용을 불러왔습니다. [상황 분석하기] 버튼을 눌러주세요.');
+                        }
+                    }
+                });
+            };
+
+            const downloadPDF = async () => {
+                if (!resultRef.current) return;
+                setIsAnalyzing(true);
+                try {
+                    const canvas = await html2canvas(resultRef.current, { scale: 2, backgroundColor: '#ffffff' });
+                    const imgData = canvas.toDataURL('image/jpeg', 0.95);
+                    const { jsPDF } = window.jspdf;
+                    const pdf = new jsPDF('p', 'mm', 'a4');
+                    pdf.setFontSize(18);
+                    pdf.text('Consumer Damage Redress Report (KFTC)', 10, 15);
+                    pdf.addImage(imgData, 'JPEG', 10, 25, 190, (canvas.height * 190) / canvas.width);
+                    
+                    const blob = pdf.output('blob');
+                    const link = document.createElement('a');
+                    link.href = URL.createObjectURL(blob);
+                    link.download = `KFTC_Report_${Date.now()}.pdf`;
+                    link.click();
+                } finally {
+                    setIsAnalyzing(false);
+                }
+            };
+
+            const complaintSentence = useMemo(() => {
+                if (!analysisResults) return "";
+                return `본인은 [${analysisResults.category}] 분야에서 [${analysisResults.damageType}]와(과) 관련하여 피해를 입었습니다. 관련 근거(${analysisResults.legalBasis})에 의거하여 조속한 구제 및 확인을 요청합니다.`;
+            }, [analysisResults]);
+
+            return (
+                <div className="app">
+                    <header className="app-header">
+                        <div className="logo-section">
+                            <i data-lucide="shield-check" style={{width: 32, height: 32}}></i>
+                            <h1>공정거래위원회 소비자 피해구제 유형 분석기</h1>
+                        </div>
+                        <div className="badge">KFTC AI Intelligence</div>
+                    </header>
+
+                    <div className="dashboard-grid">
+                        <section>
+                            <div className="card">
+                                <div className="card-title">
+                                    <i data-lucide="file-text" style={{width: 20, height: 20}}></i>
+                                    피해 상황 입력
+                                </div>
+                                <textarea 
+                                    className="input-box"
+                                    placeholder="피해 상황을 자세히 입력하거나 CSV 파일을 업로드하세요. (예: 헬스장 중도 해지 거절 당했습니다.)"
+                                    value={inputText}
+                                    onChange={(e) => setInputText(e.target.value)}
+                                ></textarea>
+                                
+                                <div style={{display: 'flex', gap: '10px', alignItems: 'center'}}>
+                                    <button className="btn btn-primary" onClick={handleTextAnalysis} disabled={isAnalyzing}>
+                                        {isAnalyzing ? '분석 중...' : '상황 분석하기'}
+                                    </button>
+                                    <button className="btn btn-secondary" onClick={() => fileInputRef.current.click()}>
+                                        <i data-lucide="upload" style={{width: 18, height: 18}}></i>
+                                        CSV 업로드
+                                    </button>
+                                    <input type="file" ref={fileInputRef} style={{display:'none'}} accept=".csv" onChange={handleFileUpload} />
+                                    <button className="btn btn-secondary" onClick={() => { setInputText(''); setAnalysisResults(null); }}>
+                                        <i data-lucide="trash-2" style={{width: 18, height: 18}}></i>
+                                        초기화
+                                    </button>
+                                </div>
+                            </div>
+
+                            {analysisResults && (
+                                <div className="analysis-result-wrapper">
+                                    <div className="analysis-report-body" ref={resultRef}>
+                                        <div style={{display:'flex', justifyContent:'space-between', marginBottom:'15px'}}>
+                                            <h3 style={{color:'var(--primary)'}}>계산 결과 리포트</h3>
+                                            <span className={`tag tag-${analysisResults.risk.toLowerCase()}`}>위험도: {analysisResults.risk}</span>
+                                        </div>
+                                        <div className="summary-box">
+                                            <p style={{fontWeight:800, marginBottom:'5px'}}>분석 요약</p>
+                                            <p>{analysisResults.summary}</p>
+                                        </div>
+                                        <div style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap:'15px', marginBottom:'15px'}}>
+                                            <div className="result-grid-item">
+                                                <p className="label-sub">피해 유형</p>
+                                                <p className="value-bold">{analysisResults.damageType}</p>
+                                            </div>
+                                            <div className="result-grid-item">
+                                                <p className="label-sub">카테고리</p>
+                                                <p className="value-bold">{analysisResults.category}</p>
+                                            </div>
+                                        </div>
+                                        <div className="result-grid-item" style={{background:'#fff6f0', border:'1px solid #ffe8d6'}}>
+                                            <p className="label-sub">법적 근거</p>
+                                            <p className="value-bold" style={{color:'var(--accent)'}}>{analysisResults.legalBasis}</p>
+                                        </div>
+                                        <div style={{marginTop:'20px', borderTop:'1px solid #eee', paddingTop:'20px'}}>
+                                            <p style={{fontWeight:700, marginBottom:'10px'}}>자동 생성 신고 문장</p>
+                                            <div style={{padding:'15px', border:'1px solid #d1d9e6', borderRadius:'8px', fontSize:'0.95rem'}}>
+                                                {complaintSentence}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div style={{display:'flex', gap:'10px', marginTop:'20px'}}>
+                                        <button className="btn btn-primary" onClick={downloadPDF}>
+                                            <i data-lucide="download" style={{width:18, height:18}}></i>
+                                            PDF 리포트 저장
+                                        </button>
+                                        <a href="https://www.consumer.go.kr/user/ftc/consumer/insttguidance/300/selectInsttGuidanceAllList.do" target="_blank" className="btn btn-accent" style={{textDecoration:'none'}}>
+                                            <i data-lucide="external-link" style={{width:18, height:18}}></i>
+                                            공정거래위원회 신고하기
+                                        </a>
+                                    </div>
+                                </div>
+                            )}
+                        </section>
+
+                        <aside>
+                            <div className="card">
+                                <div className="card-title">
+                                    <i data-lucide="pie-chart" style={{width:20, height:20}}></i>
+                                    분석 통계
+                                </div>
+                                <div className="donut-container">
+                                    <canvas id="statsChart"></canvas>
+                                </div>
+                            </div>
+
+                            <div className="card">
+                                <div className="card-title">
+                                    <i data-lucide="history" style={{width:20, height:20}}></i>
+                                    최근 분석 이력
+                                </div>
+                                <ul className="history-list">
+                                    {history.map(item => (
+                                        <li key={item.id} className="history-item">
+                                            <div>
+                                                <p style={{fontWeight:600, fontSize:'0.9rem'}}>{item.damageType}</p>
+                                                <p style={{fontSize:'0.75rem', color:'var(--text-sub)'}}>{item.timestamp}</p>
+                                            </div>
+                                            <span className={`tag tag-${item.risk.toLowerCase()}`} style={{fontSize:'0.7rem'}}>{item.risk}</span>
+                                        </li>
+                                    ))}
+                                    {history.length === 0 && <p style={{textAlign:'center', color:'var(--text-sub)', padding:'1rem'}}>이력이 없습니다.</p>}
+                                </ul>
+                            </div>
+                        </aside>
+                    </div>
+
+                    <footer>
+                        &copy; 2026 Korea Fair Trade Commission. All rights reserved.
+                    </footer>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+
+        // Lucide Icons initialization
+        setTimeout(() => lucide.createIcons(), 500);
+    </script>
+</body>
+</html>
